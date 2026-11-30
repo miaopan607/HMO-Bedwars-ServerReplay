@@ -52,6 +52,8 @@ public final class ReplayPluginConfig {
     private volatile int maxChunkRadius;
     private volatile long fixedDaylightCycle;
     private volatile boolean hideSpectators;
+    private volatile String hologramLanguage;
+    private volatile boolean hideBedHolograms;
     private volatile boolean recordSidebar;
     private volatile boolean recordMarkers;
     private volatile boolean recordFinalKillMarkers;
@@ -103,6 +105,9 @@ public final class ReplayPluginConfig {
         this.maxChunkRadius = Math.max(4, Math.min(32, cfg.getInt("recording.max-chunk-radius", 16)));
         this.fixedDaylightCycle = cfg.getLong("recording.fixed-daylight-cycle", -1L);
         this.hideSpectators = cfg.getBoolean("recording.hide-spectators", true);
+        String holoLang = cfg.getString("recording.hologram-language", "zh_cn");
+        this.hologramLanguage = (holoLang == null || holoLang.trim().isEmpty()) ? "zh_cn" : holoLang.trim().toLowerCase(Locale.ROOT);
+        this.hideBedHolograms = cfg.getBoolean("recording.hide-bed-holograms", true);
         this.recordSidebar = cfg.getBoolean("recording.record-sidebar", true);
         this.recordMarkers = cfg.getBoolean("recording.record-markers", true);
         this.recordFinalKillMarkers = cfg.getBoolean("recording.record-final-kill-markers", true);
@@ -187,6 +192,14 @@ public final class ReplayPluginConfig {
 
     public boolean isHideSpectators() {
         return hideSpectators;
+    }
+
+    public String getHologramLanguage() {
+        return hologramLanguage;
+    }
+
+    public boolean isHideBedHolograms() {
+        return hideBedHolograms;
     }
 
     public boolean isRecordSidebar() {

@@ -16,6 +16,7 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.server.v1_8_R3.BlockPosition;
 import net.minecraft.server.v1_8_R3.Chunk;
 import net.minecraft.server.v1_8_R3.Entity;
+import net.minecraft.server.v1_8_R3.EntityArmorStand;
 import net.minecraft.server.v1_8_R3.EntityPlayer;
 import net.minecraft.server.v1_8_R3.EntityTrackerEntry;
 import net.minecraft.server.v1_8_R3.EnumProtocol;
@@ -93,6 +94,7 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
     private final ArenaWorldAccess worldAccess;
     private final ArenaBroadcastTap broadcastTap;
     private final SpectatorScoreboardSynth scoreboardSynth;
+    private final ArenaHologramFilter hologramFilter;
 
     private volatile long startTimeMillis;
     private final AtomicBoolean stopped = new AtomicBoolean(false);
@@ -169,6 +171,7 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
         this.worldAccess = new ArenaWorldAccess(worldServer, this);
         this.broadcastTap = new ArenaBroadcastTap(config, this::writeEncodedPayload);
         this.scoreboardSynth = new SpectatorScoreboardSynth(arena, config.isRecordSidebar(), this::recordPlayPacket);
+        this.hologramFilter = new ArenaHologramFilter(arena, config);
 
         // 对齐录像起始时间为首帧写入瞬间，确保首包时间戳从 0ms 起步。
         this.startTimeMillis = System.currentTimeMillis();
@@ -235,7 +238,8 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
         // 5. 计算并下发整张竞技场区块快照（永不发送卸载包，避免客户端闪烁或视距截断）。
         sendInitialArenaChunks(cameraLoc);
 
-        // 6. 挂载全局 IWorldAccess，并对当前世界所有实体注入虚拟观察者并下发初始生成序列。
+        // 6. 刷新多语言全息字过滤表，挂载全局 IWorldAccess，并对当前世界所有实体注入虚拟观察者并下发初始生成序列。
+        hologramFilter.refresh();
         worldAccess.attach();
         for (EntityTrackerEntry entry : EntityTrackerBridge.snapshotEntries(worldServer)) {
             if (entry.tracker != null) {
@@ -264,17 +268,20 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
         }
         tickCounter++;
 
-        // 处理上一 tick 内在 EntityTracker 建项之前进入世界的实体。
+        // 处理延迟追踪的实体（包含延后 1 tick 以等待全息字注册完毕的 ArmorStand）。
+        boolean refreshHolos = !pendingTrackEntityIds.isEmpty() || (tickCounter % 20 == 0);
+        if (refreshHolos) {
+            hologramFilter.refresh();
+            pruneHiddenHolograms();
+        }
         if (!pendingTrackEntityIds.isEmpty()) {
             Iterator<Integer> it = pendingTrackEntityIds.iterator();
             while (it.hasNext()) {
                 int id = it.next();
+                it.remove();
                 EntityTrackerEntry entry = EntityTrackerBridge.getEntry(worldServer, id);
                 if (entry != null) {
-                    it.remove();
                     trackAndSpawnEntity(entry);
-                } else {
-                    it.remove();
                 }
             }
         }
@@ -433,6 +440,11 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
         if (stopped.get() || entity == cameraEntity) {
             return;
         }
+        if (entity instanceof EntityArmorStand) {
+            // BedWars 会先 spawnEntity 再写入 ShopHolo/IGenHolo/BedHolo 并设置隐身与标题，延后到 tick 末统一判定可避免非目标语言闪帧。
+            pendingTrackEntityIds.add(entity.getId());
+            return;
+        }
         EntityTrackerEntry entry = EntityTrackerBridge.getEntry(worldServer, entity.getId());
         if (entry != null) {
             trackAndSpawnEntity(entry);
@@ -486,7 +498,7 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
             return;
         }
         // 条目仍在 trackedEntities 中，说明只是 updatePlayer 触发的距离剔除，立即重新挂回以维持全图视野。
-        if (!hiddenSpectatorEntityIds.contains(id)) {
+        if (!hiddenSpectatorEntityIds.contains(id) && !hologramFilter.isHiddenId(id)) {
             EntityTrackerBridge.addViewer(entry, cameraEntity);
         }
     }
@@ -497,6 +509,13 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
             return;
         }
         int id = entity.getId();
+        if (hologramFilter.shouldHide(entity)) {
+            EntityTrackerBridge.removeViewer(entry, cameraEntity);
+            if (spawnedEntityIds.remove(id)) {
+                recordPlayPacket(new PacketPlayOutEntityDestroy(id));
+            }
+            return;
+        }
         if (entity instanceof EntityPlayer) {
             EntityPlayer ep = (EntityPlayer) entity;
             Player bukkitPlayer = ep.getBukkitEntity();
@@ -515,6 +534,21 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
         EntityTrackerBridge.addViewer(entry, cameraEntity);
         if (spawnedEntityIds.add(id)) {
             EntityTrackerBridge.emitInitialSpawnPackets(entry, this::recordPlayPacket);
+        }
+    }
+
+    private void pruneHiddenHolograms() {
+        if (hologramFilter.getHiddenEntityIds().isEmpty() || spawnedEntityIds.isEmpty()) {
+            return;
+        }
+        for (int hiddenId : hologramFilter.getHiddenEntityIds()) {
+            if (spawnedEntityIds.remove(hiddenId)) {
+                EntityTrackerEntry entry = EntityTrackerBridge.getEntry(worldServer, hiddenId);
+                if (entry != null) {
+                    EntityTrackerBridge.removeViewer(entry, cameraEntity);
+                }
+                recordPlayPacket(new PacketPlayOutEntityDestroy(hiddenId));
+            }
         }
     }
 

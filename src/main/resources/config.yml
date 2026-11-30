@@ -36,6 +36,10 @@ recording:
   fixed-daylight-cycle: -1
   # 是否在录像中隐藏已淘汰或处于复活倒计时中的旁观者玩家实体
   hide-spectators: true
+  # 录像中保留的全息字语言（支持 zh_cn、en；填写 none 隐藏全部语言全息字；填写 all 保留全部）
+  hologram-language: "zh_cn"
+  # 是否隐藏各队床上方的“保护你的床/床已被摧毁”个人全息字（旁观者默认隐藏，避免多队员叠字）
+  hide-bed-holograms: true
   # 是否合成中立旁观者视角的右侧计分板（床存活/人数/事件倒计时）
   record-sidebar: true
   # 是否自动写入 ReplayMod 时间轴书签（开局、拆床、团灭、资源升级、末影龙、胜负）
