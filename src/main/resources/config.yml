@@ -1,0 +1,63 @@
+# HMO-Bedwars-ServerReplay 配置文件
+# 开启开关后，每局 BedWars 比赛从进入 playing 状态开始，自动以全局旁观者视角录制成 ReplayMod .mcpr 文件。
+
+# 是否开启自动按局录制（可通过 /serverreplay on|off|toggle 动态切换并持久化）
+enabled: false
+
+# 是否向具备权限的在线管理员和控制台播报录制开始、保存完成与异常通知
+notify-admins: true
+
+storage:
+  # 录像保存目录（相对路径基于本插件数据目录，也可填写绝对路径）
+  recordings-dir: "recordings"
+  # 文件名模板，可用占位符：{date} {arena} {display} {group}
+  file-name-pattern: "{date}_{arena}"
+  # 单局最大录制时长（秒），0 表示不限制
+  max-duration-seconds: 0
+  # 单局原始数据包流最大体积（MB），0 表示不限制（最终压缩后的 .mcpr 会小很多）
+  max-raw-size-mb: 0
+  # 服务器启动时自动尝试恢复上次异常中断未封口的暂存录制
+  recover-unsaved-replays: true
+  # 自动清理超过指定小时数的旧 .mcpr 文件，0 表示永久保留不清理
+  delete-replays-after-hours: 0
+  # 清理过期录像时是否在控制台打印日志
+  log-deleted-replays: true
+
+recording:
+  # 写入 metaData.json 的服务器名称与世界标签
+  server-name: "HMO-Bedwars"
+  # 写入 metaData.json 的 Minecraft 版本号（1.8.8 与 1.8.9 协议号均为 47，ReplayMod 客户端通常运行在 1.8.9）
+  mc-version: "1.8.9"
+  # 在竞技场关键点包围盒四周额外多录制的区块圈数（建议 >= 2，避免客户端不渲染最边缘区块）
+  chunk-padding: 3
+  # 单个竞技场最大区块半径上限（防止误加载过大虚空）
+  max-chunk-radius: 16
+  # 固定回放内日光时间（tick，如 6000 表示正午）；-1 表示跟随世界实际时间
+  fixed-daylight-cycle: -1
+  # 是否在录像中隐藏已淘汰或处于复活倒计时中的旁观者玩家实体
+  hide-spectators: true
+  # 是否合成中立旁观者视角的右侧计分板（床存活/人数/事件倒计时）
+  record-sidebar: true
+  # 是否自动写入 ReplayMod 时间轴书签（开局、拆床、团灭、资源升级、末影龙、胜负）
+  record-markers: true
+  # 是否将每次最终击杀也写入时间轴书签
+  record-final-kill-markers: true
+
+filters:
+  # 是否忽略聊天栏消息包
+  ignore-chat-packets: false
+  # 是否忽略快捷栏上方 ActionBar 提示包
+  ignore-action-bar-packets: false
+  # 是否忽略屏幕中央 Title/Subtitle 标题包
+  ignore-title-packets: false
+  # 是否忽略音效包
+  ignore-sound-packets: false
+  # 是否忽略粒子包
+  ignore-particle-packets: false
+  # 是否优化爆炸包（置空受影响方块坐标数组，方块变更仍由方块更新包同步，可减小体积）
+  optimize-explosion-packets: false
+  # 聊天/标题采集策略：
+  #   reference - 仅跟随局内一名参考玩家（优先真实旁观者）采集聊天/标题，避免重复且保留完整播报
+  #   broadcast - 仅当同一内容在短时间内发送给多个玩家时才录制（过滤个人商店购买等私密消息）
+  #   none      - 不采集玩家侧聊天与标题
+  chat-capture-mode: "reference"

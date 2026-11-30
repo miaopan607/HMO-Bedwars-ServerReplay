@@ -1,0 +1,19 @@
+name: HMO-Bedwars-ServerReplay
+version: ${project.version}
+main: com.andrei1058.bedwars.serverreplay.BedWarsServerReplayPlugin
+author: HMO-Bedwars
+description: Server-side global spectator .mcpr match recorder for HMO-Bedwars (MC 1.8.8)
+depend:
+  - HMO-Bedwars
+commands:
+  serverreplay:
+    description: 管理 BedWars 全局旁观视角 .mcpr 录制
+    usage: /<command> <on|off|toggle|status|stop|reload>
+    aliases:
+      - bwrec
+      - sr
+    permission: bw.serverreplay.admin
+permissions:
+  bw.serverreplay.admin:
+    description: 允许开关与管理 HMO-Bedwars-ServerReplay 录制
+    default: op
