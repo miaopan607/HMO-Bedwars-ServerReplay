@@ -94,7 +94,7 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
     private final ArenaBroadcastTap broadcastTap;
     private final SpectatorScoreboardSynth scoreboardSynth;
 
-    private final long startTimeMillis;
+    private volatile long startTimeMillis;
     private final AtomicBoolean stopped = new AtomicBoolean(false);
     private volatile boolean restartingPhase = false;
 
@@ -170,6 +170,8 @@ public final class ArenaReplayRecorder implements ArenaWorldAccess.Callback {
         this.broadcastTap = new ArenaBroadcastTap(config, this::writeEncodedPayload);
         this.scoreboardSynth = new SpectatorScoreboardSynth(arena, config.isRecordSidebar(), this::recordPlayPacket);
 
+        // 对齐录像起始时间为首帧写入瞬间，确保首包时间戳从 0ms 起步。
+        this.startTimeMillis = System.currentTimeMillis();
         initializeRecording();
     }
 

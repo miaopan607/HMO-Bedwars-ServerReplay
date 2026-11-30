@@ -9,8 +9,12 @@ public final class ReplayMarker {
     private final Value value;
 
     public ReplayMarker(int realTimestamp, String name, double x, double y, double z, float yaw, float pitch) {
+        this(realTimestamp, name, x, y, z, yaw, pitch, 0.0F);
+    }
+
+    public ReplayMarker(int realTimestamp, String name, double x, double y, double z, float yaw, float pitch, float roll) {
         this.realTimestamp = Math.max(0, realTimestamp);
-        this.value = new Value(name, new Position(x, y, z, yaw, pitch));
+        this.value = new Value(name, new Position(x, y, z, yaw, pitch, roll));
     }
 
     public int getRealTimestamp() {
@@ -45,13 +49,15 @@ public final class ReplayMarker {
         private final double z;
         private final float yaw;
         private final float pitch;
+        private final float roll;
 
-        public Position(double x, double y, double z, float yaw, float pitch) {
+        public Position(double x, double y, double z, float yaw, float pitch, float roll) {
             this.x = x;
             this.y = y;
             this.z = z;
             this.yaw = yaw;
             this.pitch = pitch;
+            this.roll = roll;
         }
 
         public double getX() {
@@ -72,6 +78,10 @@ public final class ReplayMarker {
 
         public float getPitch() {
             return pitch;
+        }
+
+        public float getRoll() {
+            return roll;
         }
     }
 }

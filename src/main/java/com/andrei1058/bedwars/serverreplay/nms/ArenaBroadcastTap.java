@@ -102,9 +102,16 @@ public final class ArenaBroadcastTap {
             } catch (Exception ignored) {
             }
         }
-        if (pipeline.get("encoder") != null) {
+        // Netty 出站流向为 TAIL -> HEAD，须挂载在 packet_handler 之前（即 encoder 之后）才能拦截未编码的 Packet 对象。
+        if (pipeline.get("packet_handler") != null) {
             try {
-                pipeline.addBefore("encoder", HANDLER_NAME, new TapHandler(uuid));
+                pipeline.addBefore("packet_handler", HANDLER_NAME, new TapHandler(uuid));
+            } catch (Exception ignored) {
+                hookedChannels.remove(uuid);
+            }
+        } else if (pipeline.get("encoder") != null) {
+            try {
+                pipeline.addAfter("encoder", HANDLER_NAME, new TapHandler(uuid));
             } catch (Exception ignored) {
                 hookedChannels.remove(uuid);
             }
